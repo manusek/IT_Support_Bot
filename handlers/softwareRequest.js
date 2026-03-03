@@ -45,6 +45,8 @@ async function handleDecision({ approved, softwareName, userId, issueKey, channe
   const emoji = approved ? '✅' : '❌';
   const label = approved ? 'Approved' : 'Denied';
 
+  console.log(`${emoji} handleDecision: issueKey=${issueKey}, label=${label}`);
+
   if (issueKey) {
     try {
       await transitionIssue(issueKey, label);
@@ -135,6 +137,7 @@ module.exports = (app) => {
       });
       issueKey = issue.key;
       console.log(`✅ Jira ticket created: ${issueKey}`);
+      await transitionIssue(issueKey, 'Waiting for Confirmation');
     } catch (err) {
       console.error('❌ Error creating Jira issue:', err);
     }
