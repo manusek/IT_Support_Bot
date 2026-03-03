@@ -100,7 +100,26 @@ async function handleDecision({ approved, softwareName, userId, issueKey, channe
 module.exports = (app) => {
   app.command('/software-request', async ({ ack, body, client }) => {
     await ack();
-    await client.views.open({ trigger_id: body.trigger_id, view: SOFTWARE_REQUEST_MODAL });
+
+    const { members } = await client.conversations.members({ channel: process.env.MANAGERS_CHANNEL_ID });
+    const managerInfos = await Promise.all(members.map(id => client.users.info({ user: id })));
+    const managerOptions = managerInfos
+      .filter(r => !r.user.is_bot && !r.user.deleted)
+      .map(r => ({
+        text: { type: 'plain_text', text: r.user.real_name },
+        value: r.user.id,
+      }));
+
+    const view = {
+      ...SOFTWARE_REQUEST_MODAL,
+      blocks: SOFTWARE_REQUEST_MODAL.blocks.map(block =>
+        block.block_id === 'approver_block'
+          ? { ...block, element: { type: 'static_select', action_id: 'approver_input', placeholder: { type: 'plain_text', text: 'Select your manager' }, options: managerOptions } }
+          : block
+      ),
+    };
+
+    await client.views.open({ trigger_id: body.trigger_id, view });
   });
 
   app.view('software_request_submission', async ({ ack, body, view, client }) => {
@@ -109,7 +128,7 @@ module.exports = (app) => {
     const values = view.state.values;
     const softwareName = values.software_name_block.software_name_input.value;
     const justification = values.justification_block.justification_input.value;
-    const approverId = values.approver_block.approver_input.selected_user;
+    const approverId = values.approver_block.approver_input.selected_option.value;
     const userId = body.user.id;
 
     console.log('💿 Nowy software request:', { softwareName, justification, approverId, userId });
