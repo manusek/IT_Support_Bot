@@ -1,4 +1,4 @@
-const { jira, CF, updateThreadFields } = require('../lib/jira');
+const { jira, CF, updateThreadFields, getJiraAccountId } = require('../lib/jira');
 
 const IT_HELP_MODAL = {
   type: 'modal',
@@ -80,12 +80,13 @@ module.exports = (app) => {
 
     const userInfo = await client.users.info({ user: userId });
     const userEmail = userInfo.user.profile.email;
+    const jiraAccountId = await getJiraAccountId(userEmail);
 
     try {
       const issue = await jira.issues.createIssue({
         fields: {
           project: { key: 'ITSUP' },
-          issuetype: { name: 'Support Request' },
+          issuetype: { name: category === 'access' ? 'Access Request' : 'Support Request' },
           summary: subject,
           description: {
             type: 'doc',
@@ -94,6 +95,7 @@ module.exports = (app) => {
           },
           priority: { name: priority },
           labels: [category],
+          ...(jiraAccountId && { assignee: { id: jiraAccountId } }),
           [CF.reporter_email]:    userEmail,
           [CF.reporter_slack_id]: userId,
           [CF.source_channel]:    { value: 'Slack' },
