@@ -1,4 +1,4 @@
-const { jira, CF, addComment, updateThreadFields, transitionIssue } = require('../lib/jira');
+const { jira, CF, addComment, updateThreadFields, transitionIssue, getJiraAccountId } = require('../lib/jira');
 
 const SOFTWARE_REQUEST_MODAL = {
   type: 'modal',
@@ -135,13 +135,14 @@ module.exports = (app) => {
 
     const userInfo = await client.users.info({ user: userId });
     const userEmail = userInfo.user.profile.email;
+    const jiraAccountId = await getJiraAccountId(userEmail);
 
     let issueKey = null;
     try {
       const issue = await jira.issues.createIssue({
         fields: {
           project: { key: 'ITSUP' },
-          issuetype: { name: 'Support Request' },
+          issuetype: { name: 'Software Request' },
           summary: `Software Request: ${softwareName}`,
           description: {
             type: 'doc',
@@ -149,6 +150,7 @@ module.exports = (app) => {
             content: [{ type: 'paragraph', content: [{ type: 'text', text: justification }] }],
           },
           labels: ['software-request'],
+          ...(jiraAccountId && { assignee: { id: jiraAccountId } }),
           [CF.reporter_email]:    userEmail,
           [CF.reporter_slack_id]: userId,
           [CF.source_channel]:    { value: 'Slack' },
