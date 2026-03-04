@@ -1,4 +1,4 @@
-const { jira, CF, addComment, updateThreadFields, transitionIssue } = require('../lib/jira');
+const { jira, CF, addComment, updateThreadFields, transitionIssue, getJiraAccountId } = require('../lib/jira');
 
 const SOFTWARE_REQUEST_MODAL = {
   type: 'modal',
@@ -44,6 +44,8 @@ const SOFTWARE_REQUEST_MODAL = {
 async function handleDecision({ approved, softwareName, userId, issueKey, channelTs, channelId, managerId, managerName, body, client }) {
   const emoji = approved ? '✅' : '❌';
   const label = approved ? 'Approved' : 'Denied';
+
+  console.log(`${emoji} handleDecision: issueKey=${issueKey}, label=${label}`);
 
   if (issueKey) {
     try {
@@ -98,7 +100,26 @@ async function handleDecision({ approved, softwareName, userId, issueKey, channe
 module.exports = (app) => {
   app.command('/software-request', async ({ ack, body, client }) => {
     await ack();
-    await client.views.open({ trigger_id: body.trigger_id, view: SOFTWARE_REQUEST_MODAL });
+
+    const { members } = await client.conversations.members({ channel: process.env.MANAGERS_CHANNEL_ID });
+    const managerInfos = await Promise.all(members.map(id => client.users.info({ user: id })));
+    const managerOptions = managerInfos
+      .filter(r => !r.user.is_bot && !r.user.deleted)
+      .map(r => ({
+        text: { type: 'plain_text', text: r.user.real_name },
+        value: r.user.id,
+      }));
+
+    const view = {
+      ...SOFTWARE_REQUEST_MODAL,
+      blocks: SOFTWARE_REQUEST_MODAL.blocks.map(block =>
+        block.block_id === 'approver_block'
+          ? { ...block, element: { type: 'static_select', action_id: 'approver_input', placeholder: { type: 'plain_text', text: 'Select your manager' }, options: managerOptions } }
+          : block
+      ),
+    };
+
+    await client.views.open({ trigger_id: body.trigger_id, view });
   });
 
   app.view('software_request_submission', async ({ ack, body, view, client }) => {
@@ -107,27 +128,29 @@ module.exports = (app) => {
     const values = view.state.values;
     const softwareName = values.software_name_block.software_name_input.value;
     const justification = values.justification_block.justification_input.value;
-    const approverId = values.approver_block.approver_input.selected_user;
+    const approverId = values.approver_block.approver_input.selected_option.value;
     const userId = body.user.id;
 
     console.log('💿 Nowy software request:', { softwareName, justification, approverId, userId });
 
     const userInfo = await client.users.info({ user: userId });
     const userEmail = userInfo.user.profile.email;
+    const jiraAccountId = await getJiraAccountId(userEmail);
 
     let issueKey = null;
     try {
       const issue = await jira.issues.createIssue({
         fields: {
           project: { key: 'ITSUP' },
-          issuetype: { name: 'Support Request' },
-          summary: `Software Request: ${softwareName}`,
+          issuetype: { name: 'Software Request' },
+          summary: softwareName,
           description: {
             type: 'doc',
             version: 1,
             content: [{ type: 'paragraph', content: [{ type: 'text', text: justification }] }],
           },
           labels: ['software-request'],
+          ...(jiraAccountId && { assignee: { id: jiraAccountId } }),
           [CF.reporter_email]:    userEmail,
           [CF.reporter_slack_id]: userId,
           [CF.source_channel]:    { value: 'Slack' },
@@ -135,6 +158,7 @@ module.exports = (app) => {
       });
       issueKey = issue.key;
       console.log(`✅ Jira ticket created: ${issueKey}`);
+      await transitionIssue(issueKey, 'Waiting for Confirmation');
     } catch (err) {
       console.error('❌ Error creating Jira issue:', err);
     }
