@@ -143,7 +143,7 @@ module.exports = (app) => {
         fields: {
           project: { key: 'ITSUP' },
           issuetype: { name: 'Software Request' },
-          summary: `Software Request: ${softwareName}`,
+          summary: softwareName,
           description: {
             type: 'doc',
             version: 1,
