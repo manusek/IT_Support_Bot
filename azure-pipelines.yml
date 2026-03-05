@@ -39,7 +39,7 @@ stages:
             inputs:
               command: buildAndPush
               repository: '$(imageName)'
-              containerRegistry: '<acr-service-connection>'
+              containerRegistry: 'acr-slackbot'
               tags: |
                 $(tag)
                 latest
@@ -56,7 +56,7 @@ stages:
           - task: AzureCLI@2
             displayName: Deploy new image revision
             inputs:
-              azureSubscription: '<azure-service-connection>'
+              azureSubscription: 'azure-slackbot'
               scriptType: bash
               scriptLocation: inlineScript
               inlineScript: |
