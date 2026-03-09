@@ -1,4 +1,5 @@
 require('dotenv').config();
+const http = require('http');
 const { App } = require('@slack/bolt');
 
 const app = new App({
@@ -17,3 +18,5 @@ require('./handlers/messageShortcut')(app);
   await app.start();
   console.log('⚡ IT Support Bot is running!');
 })();
+
+http.createServer((req, res) => res.writeHead(200).end('ok')).listen(3000);
