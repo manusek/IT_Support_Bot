@@ -29,6 +29,6 @@ COPY --chown=botuser:nodejs handlers/   ./handlers/
 # Switch to non-root user for all subsequent commands and at runtime
 USER botuser
 
-# No EXPOSE — Socket Mode uses outbound WebSocket only; no inbound port needed
+EXPOSE 3000
 
 CMD ["node", "app.js"]
