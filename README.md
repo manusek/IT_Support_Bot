@@ -1,6 +1,6 @@
 # IT Support Bot
 
-A Slack bot that integrates with Jira Cloud to manage IT support tickets and software approval workflows. Built with Node.js using Slack Socket Mode — no HTTP server or webhooks required.
+A Slack bot that integrates with Jira Cloud to manage IT support tickets and software approval workflows. Built with Node.js using Slack Socket Mode — no webhooks or public URL required. A minimal HTTP server runs on port 3000 solely to serve container health probes.
 
 ## Features
 
@@ -73,6 +73,12 @@ MANAGERS_CHANNEL_ID=C0XXXXXXXXX
 ```bash
 node app.js
 ```
+
+---
+
+## Container Deployment
+
+The bot exposes port **3000** for container health probes (`GET /` → `200 ok`). Configure your liveness and startup probes to target HTTP port 3000. No inbound traffic is needed for the bot itself — all Slack communication goes outbound via WebSocket.
 
 ---
 
