@@ -1,0 +1,67 @@
+# ──────────────────────────────────────────────────────────────────────────────
+# Placeholders to replace before first run:
+#   <your-acr-name>                 – Azure Container Registry name (e.g. mycompanyacr)
+#   <your-container-app-name>       – Container App name   (e.g. it-support-bot)
+#   <your-resource-group>           – Resource group name  (e.g. rg-it-support-bot)
+#   <acr-service-connection>        – Azure DevOps service connection → Docker Registry
+#   <azure-service-connection>      – Azure DevOps service connection → Azure Resource Manager
+# ──────────────────────────────────────────────────────────────────────────────
+#
+# Secrets are managed in Azure Key Vault and wired to the Container App once
+# via the one-time setup script (see README / docs). This pipeline never
+# touches secrets.
+# ──────────────────────────────────────────────────────────────────────────────
+
+trigger:
+  branches:
+    include:
+      - main
+      - develop
+
+variables:
+  acrName: 'crslackbot'
+  acrLoginServer: '$(acrName).azurecr.io'
+  imageName: 'slackbot-image'
+  containerAppName: 'slackbot'
+  resourceGroup: 'rg-slackbot'
+  tag: '$(Build.BuildId)'
+
+stages:
+  - stage: Build
+    displayName: Build and push image
+    jobs:
+      - job: BuildAndPush
+        displayName: Build & push Docker image
+        pool:
+          vmImage: ubuntu-latest
+        steps:
+          - task: Docker@2
+            displayName: Build and push to ACR
+            inputs:
+              command: buildAndPush
+              repository: '$(imageName)'
+              containerRegistry: 'acr-slackbot'
+              tags: |
+                $(tag)
+                latest
+
+  - stage: Deploy
+    displayName: Deploy to Container App
+    dependsOn: Build
+    jobs:
+      - job: Deploy
+        displayName: Update Container App image
+        pool:
+          vmImage: ubuntu-latest
+        steps:
+          - task: AzureCLI@2
+            displayName: Deploy new image revision
+            inputs:
+              azureSubscription: 'azure-slackbot'
+              scriptType: bash
+              scriptLocation: inlineScript
+              inlineScript: |
+                az containerapp update \
+                  --name $(containerAppName) \
+                  --resource-group $(resourceGroup) \
+                  --image $(acrLoginServer)/$(imageName):$(tag)
