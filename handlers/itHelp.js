@@ -1,4 +1,6 @@
 const { jira, CF, updateThreadFields, getJiraAccountId } = require('../lib/jira');
+const categoryList = require('../lists/category-list.json');
+const priorityList = require('../lists/priority-list.json');
 
 const IT_HELP_MODAL = {
   type: 'modal',
@@ -24,13 +26,10 @@ const IT_HELP_MODAL = {
       element: {
         type: 'static_select',
         action_id: 'category_input',
-        options: [
-          { text: { type: 'plain_text', text: 'Hardware' }, value: 'hardware' },
-          { text: { type: 'plain_text', text: 'Software' }, value: 'software' },
-          { text: { type: 'plain_text', text: 'Access' }, value: 'access' },
-          { text: { type: 'plain_text', text: 'Network' }, value: 'network' },
-          { text: { type: 'plain_text', text: 'Other' }, value: 'other' },
-        ],
+        options: categoryList.map(({ label, value }) => ({
+          text: { type: 'plain_text', text: label },
+          value,
+        })),
       },
     },
     {
@@ -51,12 +50,10 @@ const IT_HELP_MODAL = {
       element: {
         type: 'static_select',
         action_id: 'priority_input',
-        options: [
-          { text: { type: 'plain_text', text: 'Low' }, value: 'Low' },
-          { text: { type: 'plain_text', text: 'Normal' }, value: 'Medium' },
-          { text: { type: 'plain_text', text: 'High' }, value: 'High' },
-          { text: { type: 'plain_text', text: 'Urgent' }, value: 'Highest' },
-        ],
+        options: priorityList.map(({ label, value }) => ({
+          text: { type: 'plain_text', text: label },
+          value,
+        })),
       },
     },
   ],
