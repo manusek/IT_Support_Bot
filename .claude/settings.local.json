@@ -3,7 +3,9 @@
     "allow": [
       "Bash(node:*)",
       "Bash(pgrep:*)",
-      "Bash(pkill:*)"
+      "Bash(pkill:*)",
+      "Bash(lsof:*)",
+      "WebSearch"
     ]
   }
 }

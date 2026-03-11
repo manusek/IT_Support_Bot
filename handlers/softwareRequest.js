@@ -299,6 +299,15 @@ module.exports = (app) => {
       channel: userId,
       text: `✅ ${ticketRef} waiting for approval from <@${approverId}>.`,
     });
+
+    const { responseUrl } = JSON.parse(view.private_metadata || '{}');
+    if (responseUrl) {
+      await fetch(responseUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ delete_original: true }),
+      });
+    }
   });
 
   app.action('approve_software', async ({ ack, body, action, client }) => {
