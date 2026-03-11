@@ -13,6 +13,7 @@ require('./handlers/itHelp')(app);
 require('./handlers/softwareRequest')(app);
 require('./handlers/threadSync')(app);
 require('./handlers/messageShortcut')(app);
+require('./handlers/channelPrompt')(app);
 
 (async () => {
   await app.start();
