@@ -16,7 +16,7 @@ trigger:
   branches:
     include:
       - main
-      - develop
+      # - develop
 
 variables:
   acrName: 'crslackbot'

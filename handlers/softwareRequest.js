@@ -1,4 +1,5 @@
 const { jira, CF, addComment, updateThreadFields, transitionIssue, getJiraAccountId } = require('../lib/jira');
+const softwareList = require('../software-list.json');
 
 const SOFTWARE_REQUEST_MODAL = {
   type: 'modal',
@@ -10,11 +11,19 @@ const SOFTWARE_REQUEST_MODAL = {
     {
       type: 'input',
       block_id: 'software_name_block',
+      dispatch_action: true,
       label: { type: 'plain_text', text: 'Software Name' },
       element: {
-        type: 'plain_text_input',
+        type: 'static_select',
         action_id: 'software_name_input',
-        placeholder: { type: 'plain_text', text: 'e.g. Figma, Notion, Adobe CC' },
+        placeholder: { type: 'plain_text', text: 'Select software' },
+        options: [
+          ...softwareList.map(name => ({
+            text: { type: 'plain_text', text: name },
+            value: name,
+          })),
+          { text: { type: 'plain_text', text: 'Other' }, value: 'Other' },
+        ],
       },
     },
     {
@@ -122,11 +131,63 @@ module.exports = (app) => {
     await client.views.open({ trigger_id: body.trigger_id, view });
   });
 
+  app.action('software_name_input', async ({ ack, body, action, client }) => {
+    await ack();
+
+    const isOther = action.selected_option.value === 'Other';
+    const currentBlocks = body.view.blocks;
+    const hasOtherBlock = currentBlocks.some(b => b.block_id === 'other_software_block');
+
+    if (isOther && !hasOtherBlock) {
+      const newBlocks = [...currentBlocks];
+      const idx = newBlocks.findIndex(b => b.block_id === 'software_name_block');
+      newBlocks.splice(idx + 1, 0, {
+        type: 'input',
+        block_id: 'other_software_block',
+        label: { type: 'plain_text', text: 'Specify software' },
+        element: {
+          type: 'plain_text_input',
+          action_id: 'other_software_input',
+          placeholder: { type: 'plain_text', text: 'Enter the software name' },
+        },
+      });
+      await client.views.update({
+        view_id: body.view.id,
+        hash: body.view.hash,
+        view: {
+          type: body.view.type,
+          callback_id: body.view.callback_id,
+          title: body.view.title,
+          submit: body.view.submit,
+          close: body.view.close,
+          blocks: newBlocks,
+        },
+      });
+    } else if (!isOther && hasOtherBlock) {
+      const newBlocks = currentBlocks.filter(b => b.block_id !== 'other_software_block');
+      await client.views.update({
+        view_id: body.view.id,
+        hash: body.view.hash,
+        view: {
+          type: body.view.type,
+          callback_id: body.view.callback_id,
+          title: body.view.title,
+          submit: body.view.submit,
+          close: body.view.close,
+          blocks: newBlocks,
+        },
+      });
+    }
+  });
+
   app.view('software_request_submission', async ({ ack, body, view, client }) => {
     await ack();
 
     const values = view.state.values;
-    const softwareName = values.software_name_block.software_name_input.value;
+    const selected = values.software_name_block.software_name_input.selected_option.value;
+    const softwareName = selected === 'Other'
+      ? values.other_software_block?.other_software_input?.value
+      : selected;
     const justification = values.justification_block.justification_input.value;
     const approverId = values.approver_block.approver_input.selected_option.value;
     const userId = body.user.id;
