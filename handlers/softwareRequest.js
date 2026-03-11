@@ -1,5 +1,5 @@
 const { jira, CF, addComment, updateThreadFields, transitionIssue, getJiraAccountId } = require('../lib/jira');
-const softwareList = require('../software-list.json');
+const softwareList = require('../lists/software-list.json');
 
 const SOFTWARE_REQUEST_MODAL = {
   type: 'modal',
