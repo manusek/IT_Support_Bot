@@ -1,0 +1,6 @@
+[
+  { "label": "Low", "value": "Low" },
+  { "label": "Normal", "value": "Medium" },
+  { "label": "High", "value": "High" },
+  { "label": "Urgent", "value": "Highest" }
+]
