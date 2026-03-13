@@ -1,5 +1,5 @@
 const { jira, CF, addComment, updateThreadFields, transitionIssue, getJiraAccountId } = require('../lib/jira');
-const softwareList = require('../software-list.json');
+const softwareList = require('../lists/software-list.json');
 
 const SOFTWARE_REQUEST_MODAL = {
   type: 'modal',
@@ -299,6 +299,15 @@ module.exports = (app) => {
       channel: userId,
       text: `✅ ${ticketRef} waiting for approval from <@${approverId}>.`,
     });
+
+    const { responseUrl } = JSON.parse(view.private_metadata || '{}');
+    if (responseUrl) {
+      await fetch(responseUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ delete_original: true }),
+      });
+    }
   });
 
   app.action('approve_software', async ({ ack, body, action, client }) => {

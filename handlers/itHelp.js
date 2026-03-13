@@ -1,4 +1,5 @@
 const { jira, CF, updateThreadFields, getJiraAccountId } = require('../lib/jira');
+const categoryList = require('../lists/category-list.json');
 
 const IT_HELP_MODAL = {
   type: 'modal',
@@ -24,13 +25,10 @@ const IT_HELP_MODAL = {
       element: {
         type: 'static_select',
         action_id: 'category_input',
-        options: [
-          { text: { type: 'plain_text', text: 'Hardware' }, value: 'hardware' },
-          { text: { type: 'plain_text', text: 'Software' }, value: 'software' },
-          { text: { type: 'plain_text', text: 'Access' }, value: 'access' },
-          { text: { type: 'plain_text', text: 'Network' }, value: 'network' },
-          { text: { type: 'plain_text', text: 'Other' }, value: 'other' },
-        ],
+        options: categoryList.map(({ label, value }) => ({
+          text: { type: 'plain_text', text: label },
+          value,
+        })),
       },
     },
     {
@@ -130,6 +128,15 @@ module.exports = (app) => {
         channel: userId,
         text: `✅ Your ticket *<${process.env.JIRA_HOST}/browse/${issue.key}|${issue.key}>* has been created: "${subject}". Updates will appear in <#${process.env.ITSUPPORT_CHANNEL_ID}>.`,
       });
+
+      const { responseUrl } = JSON.parse(view.private_metadata || '{}');
+      if (responseUrl) {
+        await fetch(responseUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ delete_original: true }),
+        });
+      }
 
     } catch (err) {
       console.error('❌ Error creating Jira issue:', err);

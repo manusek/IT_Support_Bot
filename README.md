@@ -13,7 +13,8 @@ A Slack bot that integrates with Jira Cloud to manage IT support tickets and sof
 - Thread replies in `#itsupport` sync to Jira as comments
 
 ### `/software-request` — Software Approval Workflow
-- Opens a modal form (software name, justification, approving manager)
+- Opens a modal form (software name from a predefined list, justification, approving manager)
+- Software list is configurable via `lists/software-list.json`
 - Manager dropdown is restricted to members of the `#managers` channel
 - Creates a `Software Request` Jira ticket, sets status to `Waiting for Confirmation`
 - Posts to `#itsupport` channel
@@ -37,6 +38,10 @@ A Slack bot that integrates with Jira Cloud to manage IT support tickets and sof
 
 ```
 app.js                      # Entry point
+lists/
+  category-list.json        # Category options for /it-help and message shortcut
+  priority-list.json        # Priority options for /it-help and message shortcut
+  software-list.json        # Software options for /software-request
 lib/
   jira.js                   # Jira client, custom field constants, shared helpers
 handlers/

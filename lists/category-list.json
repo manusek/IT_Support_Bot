@@ -1,0 +1,8 @@
+[
+  { "label": "Hardware", "value": "hardware" },
+  { "label": "Software", "value": "software" },
+  { "label": "Access", "value": "access" },
+  { "label": "Network", "value": "network" },
+  { "label": "Test-value", "value": "testvalue" },
+  { "label": "Other", "value": "other" }
+]

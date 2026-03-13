@@ -1,4 +1,5 @@
 const { jira, CF, updateThreadFields } = require('../lib/jira');
+const categoryList = require('../lists/category-list.json');
 
 module.exports = (app) => {
   app.shortcut('create_it_ticket', async ({ shortcut, ack, client }) => {
@@ -56,13 +57,10 @@ module.exports = (app) => {
             element: {
               type: 'static_select',
               action_id: 'category_input',
-              options: [
-                { text: { type: 'plain_text', text: 'Hardware' }, value: 'hardware' },
-                { text: { type: 'plain_text', text: 'Software' }, value: 'software' },
-                { text: { type: 'plain_text', text: 'Access' }, value: 'access' },
-                { text: { type: 'plain_text', text: 'Network' }, value: 'network' },
-                { text: { type: 'plain_text', text: 'Other' }, value: 'other' },
-              ],
+              options: categoryList.map(({ label, value }) => ({
+                text: { type: 'plain_text', text: label },
+                value,
+              })),
             },
           },
           {
