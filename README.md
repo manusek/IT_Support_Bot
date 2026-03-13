@@ -2,6 +2,8 @@
 
 A Slack bot that integrates with Jira Cloud to manage IT support tickets and software approval workflows. Built with Node.js using Slack Socket Mode — no webhooks or public URL required. A minimal HTTP server runs on port 3000 solely to serve container health probes.
 
+---
+
 ## Features
 
 ### `/it-help` — IT Support Tickets
@@ -22,6 +24,11 @@ A Slack bot that integrates with Jira Cloud to manage IT support tickets and sof
 - On decision: transitions Jira ticket to `Approved` or `Denied`, notifies reporter via DM
 - Ask Question: adds question as Jira comment, DMs reporter to reply in `#itsupport` thread
 
+### Channel Prompt
+- When a user posts a message in `#itsupport`, the bot sends them a private (ephemeral) prompt
+- Prompt offers: **Create IT ticket**, **Software request**, or **No thanks**
+- The prompt disappears only after a ticket is submitted or dismissed — cancelling the modal keeps it visible
+
 ### Message Shortcut — "Create IT Ticket"
 - Right-click any message in `#itsupport` → More actions → **Create IT Ticket**
 - Message text auto-populates the description field
@@ -40,7 +47,6 @@ A Slack bot that integrates with Jira Cloud to manage IT support tickets and sof
 app.js                      # Entry point
 lists/
   category-list.json        # Category options for /it-help and message shortcut
-  priority-list.json        # Priority options for /it-help and message shortcut
   software-list.json        # Software options for /software-request
 lib/
   jira.js                   # Jira client, custom field constants, shared helpers
@@ -49,41 +55,77 @@ handlers/
   softwareRequest.js        # /software-request command + view + approve/deny/ask
   threadSync.js             # Thread → Jira comment sync
   messageShortcut.js        # "Create IT Ticket" message shortcut
+  channelPrompt.js          # Ephemeral prompt on new messages + button actions
 ```
 
 ---
 
-## Setup
+## Editing Lists (No Code Changes Required)
 
-### 1. Install dependencies
-```bash
-npm install
+All dropdown options that users see in modals are stored in JSON files inside `lists/`. To update them, edit the file and redeploy — no code changes needed.
+
+### `lists/software-list.json`
+Controls the software dropdown in `/software-request`. Plain array of strings.
+
+```json
+[
+  "Figma",
+  "GitHub Copilot",
+  "Adobe Creative Cloud"
+]
 ```
 
-### 2. Environment variables
-Create a `.env` file:
+- To **add** software: add a new string to the array
+- To **remove** software: delete the line
+- To **reorder**: move lines up or down
+- The **"Other"** option is always appended automatically — do not add it here
 
-```env
-SLACK_BOT_TOKEN=xoxb-...
-SLACK_APP_TOKEN=xapp-...
-SLACK_SIGNING_SECRET=...
-JIRA_HOST=https://your-org.atlassian.net
-JIRA_EMAIL=your-email@example.com
-JIRA_API_TOKEN=...
-ITSUPPORT_CHANNEL_ID=C0XXXXXXXXX
-MANAGERS_CHANNEL_ID=C0XXXXXXXXX
+### `lists/category-list.json`
+Controls the category dropdown in `/it-help` and the message shortcut. Array of objects with `label` (shown to user) and `value` (sent to Jira as a label).
+
+```json
+[
+  { "label": "Hardware", "value": "hardware" },
+  { "label": "Network", "value": "network" }
+]
 ```
 
-### 3. Run
-```bash
-node app.js
-```
+- The `value` is used as a Jira label — use lowercase, no spaces
+- To add a category: add a new object with both `label` and `value`
+
+> After editing any list file, redeploy the bot for changes to take effect.
+
+
 
 ---
 
-## Container Deployment
+## Deployment — Azure Container Apps
 
-The bot exposes port **3000** for container health probes (`GET /` → `200 ok`). Configure your liveness and startup probes to target HTTP port 3000. No inbound traffic is needed for the bot itself — all Slack communication goes outbound via WebSocket.
+### CI/CD Pipeline
+
+The pipeline (`azure-pipelines.yml`) triggers automatically on push to `main` or `develop`:
+
+1. **Build** — builds the Docker image and pushes to Azure Container Registry (ACR) tagged with the build ID and `latest`
+2. **Deploy** — updates the Container App to the new image revision
+
+### Secrets
+
+Environment variables are stored as **secrets** in the Container App — never in the pipeline or Docker image.
+
+To update a secret:
+1. **Azure Portal** → Container App → **Secrets** → update the value
+2. **Revisions** → **Create new revision** to restart with the updated secret (secret changes do not auto-restart the container)
+
+### Health Probes
+
+The bot exposes port **3000** for health probes only (`GET /` → `200 ok`). Configure in Azure Portal → Container App → **Health probes**:
+
+| Probe | Protocol | Port | Path |
+|---|---|---|---|
+| Startup | HTTP | 3000 | `/` |
+| Liveness | HTTP | 3000 | `/` |
+
+
 
 ---
 
@@ -97,7 +139,7 @@ The bot exposes port **3000** for container health probes (`GET /` → `200 ok`)
 | `users:read` | Look up user info |
 | `users:read.email` | Look up user email for Jira mapping |
 | `channels:history` | Read channel messages |
-| `channels:read` | Read channel members |
+| `channels:read` | Read channel member lists |
 | `groups:read` | Read private channel members (`#managers`) |
 | `im:history` | Read DM history |
 | `im:write` | Send DMs |
@@ -114,6 +156,11 @@ The bot exposes port **3000** for container health probes (`GET /` → `200 ok`)
 | Name | `Create IT Ticket` |
 | Callback ID | `create_it_ticket` |
 | Where | On messages |
+
+### Event Subscriptions (Bot Events)
+| Event | Purpose |
+|---|---|
+| `message.channels` | Trigger channel prompt on new messages in `#itsupport` |
 
 ---
 
@@ -160,14 +207,7 @@ The bot exposes port **3000** for container health probes (`GET /` → `200 ok`)
 
 | Channel | Purpose |
 |---|---|
-| `#itsupport` | All ticket notifications, public thread sync |
+| `#itsupport` | All ticket notifications, public thread sync, channel prompt |
 | `#managers` | Members appear as approver options in `/software-request` |
 | `#it-team` | Private IT team notifications for new tickets |
 
----
-
-## Tech Stack
-
-- [Slack Bolt for Node.js](https://slack.dev/bolt-js/) — Socket Mode (WebSocket, no public URL required)
-- [jira.js](https://github.com/mrrefactoring/jira.js) — Jira Cloud REST API v3
-- [dotenv](https://github.com/motdotla/dotenv)
