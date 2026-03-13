@@ -157,6 +157,7 @@ module.exports = (app) => {
         view: {
           type: body.view.type,
           callback_id: body.view.callback_id,
+          private_metadata: body.view.private_metadata,
           title: body.view.title,
           submit: body.view.submit,
           close: body.view.close,
@@ -171,6 +172,7 @@ module.exports = (app) => {
         view: {
           type: body.view.type,
           callback_id: body.view.callback_id,
+          private_metadata: body.view.private_metadata,
           title: body.view.title,
           submit: body.view.submit,
           close: body.view.close,
