@@ -110,6 +110,20 @@ module.exports = (app) => {
   app.command('/software-request', async ({ ack, body, client }) => {
     await ack();
 
+    const result = await client.views.open({
+      trigger_id: body.trigger_id,
+      view: {
+        type: 'modal',
+        callback_id: 'software_request_submission',
+        title: { type: 'plain_text', text: 'Request Software' },
+        submit: { type: 'plain_text', text: 'Submit' },
+        close: { type: 'plain_text', text: 'Cancel' },
+        blocks: [
+          { type: 'section', text: { type: 'mrkdwn', text: '⏳ Loading...' } },
+        ],
+      },
+    });
+
     const { members } = await client.conversations.members({ channel: process.env.MANAGERS_CHANNEL_ID });
     const managerInfos = await Promise.all(members.map(id => client.users.info({ user: id })));
     const managerOptions = managerInfos
@@ -128,7 +142,7 @@ module.exports = (app) => {
       ),
     };
 
-    await client.views.open({ trigger_id: body.trigger_id, view });
+    await client.views.update({ view_id: result.view.id, view });
   });
 
   app.action('software_name_input', async ({ ack, body, action, client }) => {
