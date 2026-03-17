@@ -1,4 +1,4 @@
-const { jiraAuthHeader, docText } = require('../lib/jira');
+const { docText } = require('../lib/jira');
 
 module.exports = (app) => {
   app.message(async ({ message, client }) => {
@@ -7,7 +7,7 @@ module.exports = (app) => {
 
     try {
       const jql = `project = ITSUP AND cf[10870] = "${message.thread_ts}"`;
-      const auth = jiraAuthHeader();
+      const auth = `Bearer ${process.env.JIRA_API_TOKEN}`;
 
       const searchResponse = await fetch(`${process.env.JIRA_HOST}/rest/api/3/search/jql`, {
         method: 'POST',
@@ -25,7 +25,7 @@ module.exports = (app) => {
 
         const commentResponse = await fetch(`${process.env.JIRA_HOST}/rest/api/3/issue/${issueKey}/comment`, {
           method: 'POST',
-          headers: { 'Authorization': auth, 'Content-Type': 'application/json' },
+          headers: { 'Authorization': `Bearer ${process.env.JIRA_API_TOKEN}`, 'Content-Type': 'application/json' },
           body: JSON.stringify({ body: docText(`[Slack: @${userName}] ${message.text}`) }),
         });
 
