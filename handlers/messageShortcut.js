@@ -28,6 +28,33 @@ module.exports = (app) => {
 
     const messageText = shortcut.message?.text || '';
     const messageAuthorId = shortcut.message?.user;
+    const creatorId = shortcut.user.id;
+    const isOnBehalf = messageAuthorId && messageAuthorId !== creatorId;
+
+    let authorName = null;
+    if (isOnBehalf) {
+      const authorInfo = await client.users.info({ user: messageAuthorId });
+      authorName = authorInfo.user.real_name;
+    }
+
+    const onBehalfBlock = isOnBehalf ? [
+      {
+        type: 'input',
+        block_id: 'on_behalf_block',
+        optional: true,
+        label: { type: 'plain_text', text: 'Reporter' },
+        element: {
+          type: 'checkboxes',
+          action_id: 'on_behalf_input',
+          options: [
+            {
+              text: { type: 'mrkdwn', text: `Report on behalf of *${authorName}* (the message author)` },
+              value: 'on_behalf',
+            },
+          ],
+        },
+      },
+    ] : [];
 
     try {
     await client.views.open({
@@ -40,6 +67,7 @@ module.exports = (app) => {
         submit: { type: 'plain_text', text: 'Submit' },
         close: { type: 'plain_text', text: 'Cancel' },
         blocks: [
+          ...onBehalfBlock,
           {
             type: 'input',
             block_id: 'subject_block',
@@ -116,14 +144,29 @@ module.exports = (app) => {
     const userId = body.user.id;
     const { messageAuthorId } = JSON.parse(view.private_metadata || '{}');
 
-    const userInfo = await client.users.info({ user: userId });
-    const userEmail = userInfo.user.profile.email;
+    const onBehalfChecked = values.on_behalf_block?.on_behalf_input?.selected_options?.some(o => o.value === 'on_behalf');
+    const isOnBehalf = onBehalfChecked && messageAuthorId && messageAuthorId !== userId;
 
-    let fullDescription = description;
-    if (messageAuthorId && messageAuthorId !== userId) {
+    const creatorInfo = await client.users.info({ user: userId });
+
+    let reporterEmail, reporterSlackId, fullDescription;
+
+    if (isOnBehalf) {
       const authorInfo = await client.users.info({ user: messageAuthorId });
-      const authorName = authorInfo.user.real_name;
-      fullDescription = `${description}\n\n[Originally from @${authorName}]`;
+      reporterEmail = authorInfo.user.profile.email;
+      reporterSlackId = messageAuthorId;
+      const creatorName = creatorInfo.user.real_name;
+      fullDescription = `${description}\n\n[Ticket created by @${creatorName} on behalf of the message author]`;
+    } else {
+      reporterEmail = creatorInfo.user.profile.email;
+      reporterSlackId = userId;
+      if (messageAuthorId && messageAuthorId !== userId) {
+        const authorInfo = await client.users.info({ user: messageAuthorId });
+        const authorName = authorInfo.user.real_name;
+        fullDescription = `${description}\n\n[Originally from @${authorName}]`;
+      } else {
+        fullDescription = description;
+      }
     }
 
     try {
@@ -139,8 +182,8 @@ module.exports = (app) => {
           },
           priority: { name: priority },
           labels: [category],
-          [CF.reporter_email]:    userEmail,
-          [CF.reporter_slack_id]: userId,
+          [CF.reporter_email]:    reporterEmail,
+          [CF.reporter_slack_id]: reporterSlackId,
           [CF.source_channel]:    { value: 'Slack' },
         },
       });
@@ -171,8 +214,15 @@ module.exports = (app) => {
 
       await client.chat.postMessage({
         channel: userId,
-        text: `✅ Your ticket *<${process.env.JIRA_HOST}/browse/${issue.key}|${issue.key}>* has been created: "${subject}". Updates will appear in <#${process.env.ITSUPPORT_CHANNEL_ID}>.`,
+        text: `✅ Ticket *<${process.env.JIRA_HOST}/browse/${issue.key}|${issue.key}>* has been created: "${subject}". Updates will appear in <#${process.env.ITSUPPORT_CHANNEL_ID}>.`,
       });
+
+      if (isOnBehalf) {
+        await client.chat.postMessage({
+          channel: reporterSlackId,
+          text: `📋 An IT support ticket has been raised on your behalf: *<${process.env.JIRA_HOST}/browse/${issue.key}|${issue.key}>* — "${subject}". Updates will appear in <#${process.env.ITSUPPORT_CHANNEL_ID}>.`,
+        });
+      }
 
     } catch (err) {
       console.error('❌ Error creating Jira issue from message shortcut:', err);
