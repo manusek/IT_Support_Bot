@@ -155,7 +155,7 @@ module.exports = (app) => {
             type: 'section',
             text: {
               type: 'mrkdwn',
-              text: `🎫 *<${process.env.JIRA_HOST}/browse/${issue.key}|${issue.key}>* | ${subject}\n*Reporter:* <@${userId}> | *Priority:* ${priority} | *Category:* ${category}\n━━━━━━━━━━━━━━━━━━━━━━━━\n${description}`,
+              text: `🎫 *<${process.env.JIRA_HOST}/browse/${issue.key}|${issue.key}>* | ${subject}\n*Reporter:* <@${reporterSlackId}> | *Priority:* ${priority} | *Category:* ${category}\n━━━━━━━━━━━━━━━━━━━━━━━━\n${description}`,
             },
           },
           {
