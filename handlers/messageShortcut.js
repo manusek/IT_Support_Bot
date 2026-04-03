@@ -198,7 +198,7 @@ module.exports = (app) => {
             type: 'section',
             text: {
               type: 'mrkdwn',
-              text: `🎫 *<${process.env.JIRA_HOST}/browse/${issue.key}|${issue.key}>* | ${subject}\n*Reporter:* <@${reporterSlackId}> | *Priority:* ${priority} | *Category:* ${category}\n━━━━━━━━━━━━━━━━━━━━━━━━\n${description}`,
+              text: `🎫 *<${process.env.JIRA_BROWSE_URL}/browse/${issue.key}|${issue.key}>* | ${subject}\n*Reporter:* <@${reporterSlackId}> | *Priority:* ${priority} | *Category:* ${category}\n━━━━━━━━━━━━━━━━━━━━━━━━\n${description}`,
             },
           },
           {
@@ -214,13 +214,13 @@ module.exports = (app) => {
 
       await client.chat.postMessage({
         channel: userId,
-        text: `✅ Ticket *<${process.env.JIRA_HOST}/browse/${issue.key}|${issue.key}>* has been created: "${subject}". Updates will appear in <#${process.env.ITSUPPORT_CHANNEL_ID}>.`,
+        text: `✅ Ticket *<${process.env.JIRA_BROWSE_URL}/browse/${issue.key}|${issue.key}>* has been created: "${subject}". Updates will appear in <#${process.env.ITSUPPORT_CHANNEL_ID}>.`,
       });
 
       if (isOnBehalf) {
         await client.chat.postMessage({
           channel: reporterSlackId,
-          text: `📋 An IT support ticket has been raised on your behalf: *<${process.env.JIRA_HOST}/browse/${issue.key}|${issue.key}>* — "${subject}". Updates will appear in <#${process.env.ITSUPPORT_CHANNEL_ID}>.`,
+          text: `📋 An IT support ticket has been raised on your behalf: *<${process.env.JIRA_BROWSE_URL}/browse/${issue.key}|${issue.key}>* — "${subject}". Updates will appear in <#${process.env.ITSUPPORT_CHANNEL_ID}>.`,
         });
       }
 

@@ -110,7 +110,7 @@ module.exports = (app) => {
             type: 'section',
             text: {
               type: 'mrkdwn',
-              text: `🎫 *<${process.env.JIRA_HOST}/browse/${issue.key}|${issue.key}>* | *Support Request* | ${subject}\n*Reporter:* <@${userId}> | *Priority:* ${priority} | *Category:* ${category}\n━━━━━━━━━━━━━━━━━━━━━━━━\n*Description:* ${description}`,
+              text: `🎫 *<${process.env.JIRA_BROWSE_URL}/browse/${issue.key}|${issue.key}>* | *Support Request* | ${subject}\n*Reporter:* <@${userId}> | *Priority:* ${priority} | *Category:* ${category}\n━━━━━━━━━━━━━━━━━━━━━━━━\n*Description:* ${description}`,
             },
           },
           {
@@ -126,7 +126,7 @@ module.exports = (app) => {
 
       await client.chat.postMessage({
         channel: userId,
-        text: `✅ Your ticket *<${process.env.JIRA_HOST}/browse/${issue.key}|${issue.key}>* has been created: "${subject}". Updates will appear in <#${process.env.ITSUPPORT_CHANNEL_ID}>.`,
+        text: `✅ Your ticket *<${process.env.JIRA_BROWSE_URL}/browse/${issue.key}|${issue.key}>* has been created: "${subject}". Updates will appear in <#${process.env.ITSUPPORT_CHANNEL_ID}>.`,
       });
 
       const { responseUrl } = JSON.parse(view.private_metadata || '{}');
