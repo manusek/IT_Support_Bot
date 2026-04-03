@@ -94,7 +94,7 @@ async function handleDecision({ approved, softwareName, userId, issueKey, channe
           type: 'section',
           text: {
             type: 'mrkdwn',
-            text: `💿 ${issueKey ? `*<${process.env.JIRA_HOST}/browse/${issueKey}|${issueKey}>* | ` : ''}*Software Request* | ${softwareName}\n*Reporter:* <@${userId}> | *Approver:* <@${managerId}>\n━━━━━━━━━━━━━━━━━━━━━━━━`,
+            text: `💿 ${issueKey ? `*<${process.env.JIRA_BROWSE_URL}/browse/${issueKey}|${issueKey}>* | ` : ''}*Software Request* | ${softwareName}\n*Reporter:* <@${userId}> | *Approver:* <@${managerId}>\n━━━━━━━━━━━━━━━━━━━━━━━━`,
           },
         },
         {
@@ -240,7 +240,7 @@ module.exports = (app) => {
       console.error('❌ Error creating Jira issue:', err);
     }
 
-    const jiraLink = issueKey ? `*<${process.env.JIRA_HOST}/browse/${issueKey}|${issueKey}>* | ` : '';
+    const jiraLink = issueKey ? `*<${process.env.JIRA_BROWSE_URL}/browse/${issueKey}|${issueKey}>* | ` : '';
 
     const msg = await client.chat.postMessage({
       channel: process.env.ITSUPPORT_CHANNEL_ID,
@@ -309,7 +309,7 @@ module.exports = (app) => {
     });
 
     const ticketRef = issueKey
-      ? `*<${process.env.JIRA_HOST}/browse/${issueKey}|${issueKey}>* has been created and is`
+      ? `*<${process.env.JIRA_BROWSE_URL}/browse/${issueKey}|${issueKey}>* has been created and is`
       : 'Your request is';
     await client.chat.postMessage({
       channel: userId,
