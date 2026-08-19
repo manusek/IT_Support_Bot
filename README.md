@@ -49,16 +49,18 @@ ASCII quick overview:
 
 Mermaid flow (detailed ticket flow):
 
+Mermaid flow (detailed ticket flow):
+
 ```mermaid
 flowchart TD
-  U[Slack User] -->|slash /it-help| B[Bot (Socket Mode)]
-  B -->|Create Jira Issue| J[Jira Cloud API]
-  B -->|Post to channel| C[ITSUPPORT Channel]
-  B -->|DM status| U
-  B -->|Push image| ACR[Azure Container Registry]
-  ACR -->|pull| CA[Azure Container Apps]
-  CA -->|secrets| KV[Key Vault]
-  CA -->|logs| LA[Log Analytics]
+  U["Slack User"] -->|"slash /it-help"| B["Bot (Socket Mode)"]
+  B -->|"Create Jira Issue"| J["Jira Cloud API"]
+  B -->|"Post to channel"| C["ITSUPPORT Channel"]
+  B -->|"DM status"| U
+  B -->|"Push image"| ACR["Azure Container Registry"]
+  ACR -->|"pull"| CA["Azure Container Apps"]
+  CA -->|"secrets"| KV["Key Vault"]
+  CA -->|"logs"| LA["Log Analytics"]
 ```
 
 Authorization flow (if using OAuth/Jira auth):
@@ -74,8 +76,6 @@ sequenceDiagram
   Jira-->>Bot: 201 Created + issueKey
   Bot-->>User: ephemeral/DM with link and status
 ```
-
-Note: Mermaid diagrams render on GitHub/GitLab; in other viewers they may remain as text.
 
 ---
 
