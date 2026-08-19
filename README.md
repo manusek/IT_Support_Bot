@@ -1,37 +1,39 @@
 # IT Support Bot 🚑
 
-Automatyczny bot wsparcia IT integrujący Slack (Socket Mode) z Jira Cloud — ułatwia zgłaszanie incydentów, tworzenie ticketów, kierowanie próśb o dostęp/oprogramowanie do właściwych osób oraz śledzenie statusu bez wychodzenia ze Slacka.
+An automated IT support assistant that integrates Slack (Socket Mode) with Jira Cloud — it helps report incidents, create service tickets, route access or software requests to the right teams or approvers, and track request status without leaving Slack.
 
-
-## Najważniejsze cechy ✨
-
-- 🔗 Integracja Slack (Socket Mode) ↔ Jira Cloud (jira.js + REST)
-- 🧾 Flow zgłoszeń: slash-commands, message shortcuts, modalne formularze
-- 🔁 Automatyczne powiązanie wątku Slack ↔ issue Jira (pola niestandardowe)
-- 🐳 Container-ready: wieloetapowy Dockerfile, obraz uruchamiany jako non-root
-- ⚙️ CI/CD: pipeline Azure DevOps (ACR → Container Apps)
-- 🔐 Bezpieczeństwo: zalecane Key Vault + Container App secrets, non-root runtime
-- 🩺 Health checks: endpoint HTTP (port 3000) do liveness/readiness
 
 ---
 
-## Spis treści 🧭
+## Key Features ✨
 
-- [Architektura i diagramy](#architektura-i-diagramy)
-- [Funkcje](#najważniejsze-cechy)
-- [Struktura repozytorium](#struktura-repozytorium)
-- [Szybki start — lokalnie](#szybki-start--lokalnie)
-- [Uruchomienie w kontenerze](#uruchomienie-w-kontenerze)
-- [CI/CD](#cicd)
-- [Infrastructure as Code (Terraform)](#infrastructure-as-code-terraform)
+- 🔗 Slack (Socket Mode) ↔ Jira Cloud integration (jira.js + REST)
+- 🧾 Ticket flows: slash commands, message shortcuts, modal forms
+- 🔁 Automatic linking of Slack threads ↔ Jira issues (custom fields)
+- 🐳 Container-ready: multi-stage Dockerfile, image runs as non-root
+- ⚙️ CI/CD: example Azure DevOps pipeline (ACR → Container Apps)
+- 🔐 Security: recommended Key Vault + Container App secrets, non-root runtime
+- 🩺 Health checks: HTTP endpoint (port 3000) for liveness/readiness
 
 ---
 
-## Architektura i diagramy 🏗️
+## Table of Contents 🧭
 
-Poniżej dwa widoki opisujące przepływ ruchu i kluczowe komponenty.
+- [Architecture & Diagrams](#architecture--diagrams)
+- [Key Features](#key-features-✨)
+- [Repository Structure](#repository-structure)
+- [Quick Start — Local](#quick-start---local-🚀)
+- [Run in Container](#run-in-container-🐳)
+- [CI/CD 🔁](#cicd-🔁)
+- [Infrastructure as Code (Terraform) 🧱](#infrastructure-as-code-terraform-🧱)
 
-ASCII diagram (szybki przegląd):
+---
+
+## Architecture & Diagrams 🏗️
+
+Two views below describe traffic flow and key components.
+
+ASCII quick overview:
 
 ```
              Internet (Slack Socket Mode via WebSocket)
@@ -45,11 +47,11 @@ ASCII diagram (szybki przegląd):
  (jira.js/REST)  (secrets)   (images)   (Log Analytics)
 ```
 
-Mermaid flow (szczegółowy przepływ zgłoszeń):
+Mermaid flow (detailed ticket flow):
 
 ```mermaid
 flowchart TD
-  U[Użytkownik w Slack] -->|slash /it-help| B[Bot (Socket Mode)]
+  U[Slack User] -->|slash /it-help| B[Bot (Socket Mode)]
   B -->|Create Jira Issue| J[Jira Cloud API]
   B -->|Post to channel| C[ITSUPPORT Channel]
   B -->|DM status| U
@@ -59,7 +61,7 @@ flowchart TD
   CA -->|logs| LA[Log Analytics]
 ```
 
-Diagram ruchu autoryzacji (jeżeli wykorzystujesz OAuth/Jira auth):
+Authorization flow (if using OAuth/Jira auth):
 
 ```mermaid
 sequenceDiagram
@@ -73,35 +75,36 @@ sequenceDiagram
   Bot-->>User: ephemeral/DM with link and status
 ```
 
+Note: Mermaid diagrams render on GitHub/GitLab; in other viewers they may remain as text.
 
 ---
 
-## Struktura repozytorium
+## Repository Structure
 
-- [app.js](D:/Repos/IT_Support_Bot.worktrees/update-readme-formatting-and-diagrams/app.js) — punkt wejścia (Slack Bolt, Socket Mode) + prosty HTTP serwer na porcie 3000 (health checks)
-- [Dockerfile](D:/Repos/IT_Support_Bot.worktrees/update-readme-formatting-and-diagrams/Dockerfile) — wieloetapowy build, non-root runtime
-- [azure-pipelines.yml](D:/Repos/IT_Support_Bot.worktrees/update-readme-formatting-and-diagrams/azure-pipelines.yml) — pipeline CI/CD
-- handlers/ — logika Slack (slash commands, shortcuts, actions)
-  - handlers/itHelp.js — flow `/it-help`
-  - handlers/softwareRequest.js — `/software-request` z flow akceptacji
-  - handlers/threadSync.js — synchronizacja wątków → komentarze w Jira
-  - handlers/* — inne handlery
-- lib/jira.js — klient Jira i definicje pól niestandardowych (CF.slack_thread_ts, CF.slack_channel_id, ...)
-- terraform/ —  konfiguracja Terraform do wdrożenia w Azure
+- [app.js] — entry point (Slack Bolt, Socket Mode) + small HTTP server on port 3000 for health checks
+- [Dockerfile] — multi-stage build and non-root runtime
+- [azure-pipelines.yml] — example CI/CD pipeline
+- handlers/ — Slack handlers (slash commands, shortcuts, actions)
+  - handlers/itHelp.js — `/it-help` flow
+  - handlers/softwareRequest.js — `/software-request` approval flow
+  - handlers/threadSync.js — thread → Jira comment sync
+  - handlers/* — other handlers
+- lib/jira.js — Jira client and custom field definitions (CF.slack_thread_ts, CF.slack_channel_id, ...)
+- terraform/ — example Terraform configuration for Azure deployment
 
 ---
 
-## Szybki start — lokalnie 🚀
+## Quick Start — Local 🚀
 
-1. Skopiuj zmienne środowiskowe do lokalnego pliku `.env` (NIE commituj go).
-2. Zainstaluj zależności: `npm ci`
-3. Uruchom:
+1. Copy environment variables into a local `.env` file (DO NOT commit `.env`).
+2. Install dependencies: `npm ci`
+3. Run:
 
 ```bash
 node app.js
 ```
 
-Przykładowy `.env` (nie przechowuj prawdziwych sekretów w repo):
+Example `.env` (do not store real secrets in the repo):
 
 ```
 SLACK_BOT_TOKEN=xoxb-...
@@ -114,11 +117,11 @@ ITSUPPORT_CHANNEL_ID=C01234567
 MANAGERS_CHANNEL_ID=C07654321
 ```
 
-Socket Mode nie wymaga publicznego endpointu dla Slacka — korzysta z WebSocket.
+Socket Mode does not require a public HTTP endpoint — it uses a WebSocket connection.
 
 ---
 
-## Uruchomienie w kontenerze (lokalnie) 🐳
+## Run in Container (local) 🐳
 
 - Build:
 
@@ -126,7 +129,7 @@ Socket Mode nie wymaga publicznego endpointu dla Slacka — korzysta z WebSocket
 docker build -t it-support-bot:local .
 ```
 
-- Uruchom:
+- Run:
 
 ```bash
 docker run --rm -p 3000:3000 \
@@ -143,30 +146,28 @@ docker run --rm -p 3000:3000 \
 
 ## CI/CD 🔁
 
-Pipeline (`[azure-pipelines.yml]) powinien:
-- Budować i pushować obraz do ACR
-- Aktualizować Azure Container App (`az containerapp update --image <acr>/<image>:<tag>`)
-- Przechowywać sekrety i poświadczenia w bezpieczny sposób (Azure DevOps variable groups / Key Vault)
+The pipeline (`[azure-pipelines.yml]`) should:
 
-
+- Build and push the image to ACR
+- Update the Azure Container App image: `az containerapp update --image <acr>/<image>:<tag>`
+- Store secrets and credentials securely (Azure DevOps variable groups / Key Vault)
 
 ---
 
 ## Infrastructure as Code (Terraform) 🧱
 
-Pliki w folderze `terraform/`:
+Files in the `terraform/` folder:
 - `versions.tf`, `variables.tf`, `main.tf`, `outputs.tf`, `terraform.tfvars.example`
 
-Szybki przegląd:
+Quick start:
 
 ```bash
 cd terraform
-# skopiuj przykład zmiennych
+# copy example vars
 Copy-Item terraform.tfvars.example terraform.tfvars
 terraform init
 terraform plan
 terraform apply
 ```
 
-
-
+---
