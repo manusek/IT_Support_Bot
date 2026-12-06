@@ -40,6 +40,7 @@ module "key_vault" {
   location            = module.rg.location
   resource_group_name = module.rg.name
   tenant_id           = data.azurerm_client_config.current.tenant_id
+  deployer_object_id  = data.azurerm_client_config.current.object_id
   secrets = {
     slack_bot_token      = var.slack_bot_token
     slack_app_token      = var.slack_app_token
@@ -57,11 +58,12 @@ module "key_vault" {
 module "container_app_environment" {
   source = "./modules/container-app-environment"
 
-  name                       = var.container_app_environment_name
-  location                   = module.rg.location
-  resource_group_name        = module.rg.name
-  log_analytics_workspace_id = module.log_analytics.id
-  tags                       = local.common_tags
+  name                                = var.container_app_environment_name
+  location                            = coalesce(var.container_app_location, module.rg.location)
+  resource_group_id                   = module.rg.id
+  log_analytics_workspace_customer_id = module.log_analytics.customer_id
+  log_analytics_workspace_shared_key  = module.log_analytics.primary_shared_key
+  tags                                = local.common_tags
 }
 
 module "container_app" {

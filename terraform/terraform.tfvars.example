@@ -1,4 +1,5 @@
-location                    = "westeurope"
+location                    = "germanywestcentral"
+container_app_location      = "austriaeast"
 environment                 = "dev"
 resource_group_name         = "rg-it-support-bot"
 acr_name                    = "itsupportbotacr"

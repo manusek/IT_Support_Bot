@@ -9,3 +9,12 @@ node_modules/
 npm-debug.log*
 
 .claude
+
+# Terraform variable files may contain secrets
+*.tfvars
+
+# Terraform working data, state, and plans
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan

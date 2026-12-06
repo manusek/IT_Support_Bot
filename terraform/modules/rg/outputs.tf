@@ -7,3 +7,8 @@ output "location" {
   description = "Resource group location."
   value       = azurerm_resource_group.main.location
 }
+
+output "id" {
+  description = "Resource group resource ID."
+  value       = azurerm_resource_group.main.id
+}
