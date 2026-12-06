@@ -3,7 +3,7 @@ FROM node:22-alpine AS deps
 
 WORKDIR /app
 
-COPY package*.json ./
+COPY bot/package*.json ./
 RUN npm ci --omit=dev
 
 
@@ -22,10 +22,10 @@ ENV NODE_ENV=production
 COPY --from=deps --chown=botuser:nodejs /app/node_modules ./node_modules
 
 # Copy application source (no .env, no dev files — excluded by .dockerignore)
-COPY --chown=botuser:nodejs app.js     ./
-COPY --chown=botuser:nodejs lists/     ./lists/
-COPY --chown=botuser:nodejs lib/       ./lib/
-COPY --chown=botuser:nodejs handlers/  ./handlers/
+COPY --chown=botuser:nodejs bot/app.js     ./
+COPY --chown=botuser:nodejs bot/lists/     ./lists/
+COPY --chown=botuser:nodejs bot/lib/       ./lib/
+COPY --chown=botuser:nodejs bot/handlers/  ./handlers/
 
 # Switch to non-root user for all subsequent commands and at runtime
 USER botuser

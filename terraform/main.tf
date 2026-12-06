@@ -1,287 +1,111 @@
 data "azurerm_client_config" "current" {}
 
-resource "azurerm_resource_group" "main" {
+locals {
+  common_tags = {
+    environment = var.environment
+    app         = "it-support-bot"
+  }
+}
+
+module "rg" {
+  source = "./modules/rg"
+
   name     = var.resource_group_name
   location = var.location
-
-  tags = {
-    environment = var.environment
-    app         = "it-support-bot"
-  }
+  tags     = local.common_tags
 }
 
-resource "azurerm_log_analytics_workspace" "main" {
+module "log_analytics" {
+  source = "./modules/log-analytics"
+
   name                = var.log_analytics_workspace_name
-  location            = azurerm_resource_group.main.location
-  resource_group_name = azurerm_resource_group.main.name
-  sku                 = "PerGB2018"
-  retention_in_days   = 30
-
-  tags = {
-    environment = var.environment
-    app         = "it-support-bot"
-  }
+  location            = module.rg.location
+  resource_group_name = module.rg.name
+  tags                = local.common_tags
 }
 
-resource "azurerm_container_registry" "main" {
-  name                          = lower(replace(var.acr_name, "/[^a-z0-9]/", ""))
-  resource_group_name           = azurerm_resource_group.main.name
-  location                      = azurerm_resource_group.main.location
-  sku                           = "Basic"
-  admin_enabled                 = true
-  public_network_access_enabled = true
+module "acr" {
+  source = "./modules/acr"
 
-  tags = {
-    environment = var.environment
-    app         = "it-support-bot"
-  }
+  name                = var.acr_name
+  location            = module.rg.location
+  resource_group_name = module.rg.name
+  tags                = local.common_tags
 }
 
-resource "azurerm_container_app_environment" "main" {
+module "key_vault" {
+  source = "./modules/key-vault"
+
+  name                = var.key_vault_name
+  location            = module.rg.location
+  resource_group_name = module.rg.name
+  tenant_id           = data.azurerm_client_config.current.tenant_id
+  secrets = {
+    slack_bot_token      = var.slack_bot_token
+    slack_app_token      = var.slack_app_token
+    slack_signing_secret = var.slack_signing_secret
+    jira_host            = var.jira_host
+    jira_email           = var.jira_email
+    jira_api_token       = var.jira_api_token
+    jira_browse_url      = var.jira_browse_url
+    itsupport_channel_id = var.itsupport_channel_id
+    managers_channel_id  = var.managers_channel_id
+  }
+  tags = local.common_tags
+}
+
+module "container_app_environment" {
+  source = "./modules/container-app-environment"
+
   name                       = var.container_app_environment_name
-  location                   = azurerm_resource_group.main.location
-  resource_group_name        = azurerm_resource_group.main.name
-  log_analytics_workspace_id = azurerm_log_analytics_workspace.main.id
-
-  tags = {
-    environment = var.environment
-    app         = "it-support-bot"
-  }
+  location                   = module.rg.location
+  resource_group_name        = module.rg.name
+  log_analytics_workspace_id = module.log_analytics.id
+  tags                       = local.common_tags
 }
 
-resource "azurerm_key_vault" "main" {
-  name                        = var.key_vault_name
-  location                    = azurerm_resource_group.main.location
-  resource_group_name         = azurerm_resource_group.main.name
-  enabled_for_disk_encryption = true
-  tenant_id                   = data.azurerm_client_config.current.tenant_id
-  soft_delete_retention_days  = 7
-  purge_protection_enabled    = false
-  sku_name                    = "standard"
+module "container_app" {
+  source = "./modules/container-app"
 
-  tags = {
-    environment = var.environment
-    app         = "it-support-bot"
-  }
-}
-
-resource "azurerm_key_vault_access_policy" "container_app" {
-  key_vault_id = azurerm_key_vault.main.id
-  tenant_id    = data.azurerm_client_config.current.tenant_id
-  object_id    = azurerm_container_app.bot.identity[0].principal_id
-
-  secret_permissions = [
-    "Get",
-  ]
-}
-
-resource "azurerm_key_vault_secret" "slack_bot_token" {
-  name         = "slack-bot-token"
-  value        = var.slack_bot_token
-  key_vault_id = azurerm_key_vault.main.id
-}
-
-resource "azurerm_key_vault_secret" "slack_app_token" {
-  name         = "slack-app-token"
-  value        = var.slack_app_token
-  key_vault_id = azurerm_key_vault.main.id
-}
-
-resource "azurerm_key_vault_secret" "slack_signing_secret" {
-  name         = "slack-signing-secret"
-  value        = var.slack_signing_secret
-  key_vault_id = azurerm_key_vault.main.id
-}
-
-resource "azurerm_key_vault_secret" "jira_host" {
-  name         = "jira-host"
-  value        = var.jira_host
-  key_vault_id = azurerm_key_vault.main.id
-}
-
-resource "azurerm_key_vault_secret" "jira_email" {
-  name         = "jira-email"
-  value        = var.jira_email
-  key_vault_id = azurerm_key_vault.main.id
-}
-
-resource "azurerm_key_vault_secret" "jira_api_token" {
-  name         = "jira-api-token"
-  value        = var.jira_api_token
-  key_vault_id = azurerm_key_vault.main.id
-}
-
-resource "azurerm_key_vault_secret" "jira_browse_url" {
-  name         = "jira-browse-url"
-  value        = var.jira_browse_url
-  key_vault_id = azurerm_key_vault.main.id
-}
-
-resource "azurerm_key_vault_secret" "itsupport_channel_id" {
-  name         = "itsupport-channel-id"
-  value        = var.itsupport_channel_id
-  key_vault_id = azurerm_key_vault.main.id
-}
-
-resource "azurerm_key_vault_secret" "managers_channel_id" {
-  name         = "managers-channel-id"
-  value        = var.managers_channel_id
-  key_vault_id = azurerm_key_vault.main.id
-}
-
-resource "azurerm_container_app" "bot" {
   name                         = var.container_app_name
-  resource_group_name          = azurerm_resource_group.main.name
-  container_app_environment_id = azurerm_container_app_environment.main.id
-  revision_mode                = "Single"
-  tags = {
-    environment = var.environment
-    app         = "it-support-bot"
+  resource_group_name          = module.rg.name
+  container_app_environment_id = module.container_app_environment.id
+  key_vault_id                 = module.key_vault.id
+  tenant_id                    = data.azurerm_client_config.current.tenant_id
+  acr_login_server             = module.acr.login_server
+  acr_admin_username           = module.acr.admin_username
+  acr_admin_password           = module.acr.admin_password
+  image_name                   = var.image_name
+  image_tag                    = var.image_tag
+  key_vault_secret_ids = {
+    "slack-bot-token"      = module.key_vault.secret_ids["slack_bot_token"]
+    "slack-app-token"      = module.key_vault.secret_ids["slack_app_token"]
+    "slack-signing-secret" = module.key_vault.secret_ids["slack_signing_secret"]
+    "jira-host"            = module.key_vault.secret_ids["jira_host"]
+    "jira-email"           = module.key_vault.secret_ids["jira_email"]
+    "jira-api-token"       = module.key_vault.secret_ids["jira_api_token"]
+    "jira-browse-url"      = module.key_vault.secret_ids["jira_browse_url"]
+    "itsupport-channel-id" = module.key_vault.secret_ids["itsupport_channel_id"]
+    "managers-channel-id"  = module.key_vault.secret_ids["managers_channel_id"]
   }
-
-  identity {
-    type = "SystemAssigned"
+  secret_environment_variables = {
+    SLACK_BOT_TOKEN      = "slack-bot-token"
+    SLACK_APP_TOKEN      = "slack-app-token"
+    SLACK_SIGNING_SECRET = "slack-signing-secret"
+    JIRA_HOST            = "jira-host"
+    JIRA_EMAIL           = "jira-email"
+    JIRA_API_TOKEN       = "jira-api-token"
+    JIRA_BROWSE_URL      = "jira-browse-url"
+    ITSUPPORT_CHANNEL_ID = "itsupport-channel-id"
+    MANAGERS_CHANNEL_ID  = "managers-channel-id"
   }
+  tags = local.common_tags
+}
 
-  secret {
-    name  = "acr-password"
-    value = azurerm_container_registry.main.admin_password
-  }
+module "rbac" {
+  source = "./modules/rbac"
 
-  secret {
-    name = "slack-bot-token"
-    # This value is retrieved from Key Vault by the app identity.
-    key_vault_secret_id = azurerm_key_vault_secret.slack_bot_token.id
-  }
-
-  secret {
-    name                = "slack-app-token"
-    key_vault_secret_id = azurerm_key_vault_secret.slack_app_token.id
-  }
-
-  secret {
-    name                = "slack-signing-secret"
-    key_vault_secret_id = azurerm_key_vault_secret.slack_signing_secret.id
-  }
-
-  secret {
-    name                = "jira-host"
-    key_vault_secret_id = azurerm_key_vault_secret.jira_host.id
-  }
-
-  secret {
-    name                = "jira-email"
-    key_vault_secret_id = azurerm_key_vault_secret.jira_email.id
-  }
-
-  secret {
-    name                = "jira-api-token"
-    key_vault_secret_id = azurerm_key_vault_secret.jira_api_token.id
-  }
-
-  secret {
-    name                = "jira-browse-url"
-    key_vault_secret_id = azurerm_key_vault_secret.jira_browse_url.id
-  }
-
-  secret {
-    name                = "itsupport-channel-id"
-    key_vault_secret_id = azurerm_key_vault_secret.itsupport_channel_id.id
-  }
-
-  secret {
-    name                = "managers-channel-id"
-    key_vault_secret_id = azurerm_key_vault_secret.managers_channel_id.id
-  }
-
-  registry {
-    server               = azurerm_container_registry.main.login_server
-    username             = azurerm_container_registry.main.admin_username
-    password_secret_name = "acr-password"
-  }
-
-  ingress {
-    external_enabled = true
-    target_port      = 3000
-    transport        = "auto"
-
-    traffic_weight {
-      percentage      = 100
-      latest_revision = true
-    }
-  }
-
-  template {
-    min_replicas = 1
-    max_replicas = 2
-
-    container {
-      name   = "it-support-bot"
-      image  = "${azurerm_container_registry.main.login_server}/${var.image_name}:${var.image_tag}"
-      cpu    = 0.5
-      memory = "1Gi"
-
-      env {
-        name        = "SLACK_BOT_TOKEN"
-        secret_name = "slack-bot-token"
-      }
-
-      env {
-        name        = "SLACK_APP_TOKEN"
-        secret_name = "slack-app-token"
-      }
-
-      env {
-        name        = "SLACK_SIGNING_SECRET"
-        secret_name = "slack-signing-secret"
-      }
-
-      env {
-        name        = "JIRA_HOST"
-        secret_name = "jira-host"
-      }
-
-      env {
-        name        = "JIRA_EMAIL"
-        secret_name = "jira-email"
-      }
-
-      env {
-        name        = "JIRA_API_TOKEN"
-        secret_name = "jira-api-token"
-      }
-
-      env {
-        name        = "JIRA_BROWSE_URL"
-        secret_name = "jira-browse-url"
-      }
-
-      env {
-        name        = "ITSUPPORT_CHANNEL_ID"
-        secret_name = "itsupport-channel-id"
-      }
-
-      env {
-        name        = "MANAGERS_CHANNEL_ID"
-        secret_name = "managers-channel-id"
-      }
-
-      env {
-        name  = "NODE_ENV"
-        value = "production"
-      }
-
-      liveness_probe {
-        transport = "http"
-        port      = 3000
-        path      = "/"
-      }
-
-      readiness_probe {
-        transport = "http"
-        port      = 3000
-        path      = "/"
-      }
-    }
-  }
+  principal_id     = var.github_actions_principal_id
+  acr_id           = module.acr.id
+  container_app_id = module.container_app.id
 }

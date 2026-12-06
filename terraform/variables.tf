@@ -52,6 +52,11 @@ variable "image_tag" {
   default     = "latest"
 }
 
+variable "github_actions_principal_id" {
+  description = "Object ID of the service principal used by the GitHub Actions workflow."
+  type        = string
+}
+
 variable "key_vault_name" {
   description = "Azure Key Vault name used to store bot secrets."
   type        = string
