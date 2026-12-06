@@ -1,7 +1,27 @@
-resource "azurerm_container_app_environment" "main" {
-  name                       = var.name
-  location                   = var.location
-  resource_group_name        = var.resource_group_name
-  log_analytics_workspace_id = var.log_analytics_workspace_id
-  tags                       = var.tags
+resource "azapi_resource" "main" {
+  type      = "Microsoft.App/managedEnvironments@2025-10-02-preview"
+  name      = var.name
+  parent_id = var.resource_group_id
+  location  = var.location
+  tags      = var.tags
+  body = {
+    properties = {
+      environmentMode = "WorkloadProfiles"
+      workloadProfiles = [
+        {
+          name                = "Consumption"
+          workloadProfileType = "Consumption"
+        }
+      ]
+      appLogsConfiguration = {
+        destination = "log-analytics"
+        logAnalyticsConfiguration = {
+          customerId = var.log_analytics_workspace_customer_id
+          sharedKey  = var.log_analytics_workspace_shared_key
+        }
+      }
+    }
+  }
+
+  schema_validation_enabled = false
 }

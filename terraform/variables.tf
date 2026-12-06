@@ -4,6 +4,12 @@ variable "location" {
   default     = "westeurope"
 }
 
+variable "container_app_location" {
+  description = "Optional Azure region override for Container Apps."
+  type        = string
+  default     = null
+}
+
 variable "environment" {
   description = "Deployment environment name."
   type        = string

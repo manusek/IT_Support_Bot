@@ -18,6 +18,11 @@ variable "tenant_id" {
   type        = string
 }
 
+variable "deployer_object_id" {
+  description = "Object ID of the identity running Terraform."
+  type        = string
+}
+
 variable "secrets" {
   description = "Application secrets stored in Key Vault."
   type = object({

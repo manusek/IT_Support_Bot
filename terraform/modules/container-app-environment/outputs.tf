@@ -1,4 +1,4 @@
 output "id" {
   description = "Container Apps environment resource ID."
-  value       = azurerm_container_app_environment.main.id
+  value       = azapi_resource.main.id
 }

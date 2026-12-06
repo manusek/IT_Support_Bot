@@ -20,6 +20,7 @@ resource "azurerm_container_app" "bot" {
     content {
       name                = secret.key
       key_vault_secret_id = secret.value
+      identity            = "System"
     }
   }
 
@@ -65,13 +66,13 @@ resource "azurerm_container_app" "bot" {
       }
 
       liveness_probe {
-        transport = "http"
+        transport = "HTTP"
         port      = 3000
         path      = "/"
       }
 
       readiness_probe {
-        transport = "http"
+        transport = "HTTP"
         port      = 3000
         path      = "/"
       }
