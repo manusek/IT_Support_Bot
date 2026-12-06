@@ -6,17 +6,17 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ```bash
 # Install dependencies
-npm install
+npm --prefix bot install
 
 # Run the bot
-node app.js
+node bot/app.js
 ```
 
 There are no tests implemented (`npm test` exits with an error by default).
 
 ## Architecture
 
-A single-file Node.js Slack bot (`app.js`) that integrates Slack with Jira Cloud to manage IT support tickets and software approval workflows.
+A Node.js Slack bot in `bot/` that integrates Slack with Jira Cloud to manage IT support tickets and software approval workflows.
 
 **Runtime:** Slack Socket Mode (WebSocket) — no HTTP server or webhooks needed.
 
@@ -35,7 +35,7 @@ A single-file Node.js Slack bot (`app.js`) that integrates Slack with Jira Cloud
 
 ### Slack ↔ Jira linking
 
-Issues are linked to Slack threads through five custom Jira fields hardcoded in `app.js`:
+Issues are linked to Slack threads through five custom Jira fields hardcoded in `bot/lib/jira.js`:
 
 ```js
 const CF = {
