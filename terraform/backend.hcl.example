@@ -1,0 +1,7 @@
+resource_group_name  = "rg-it-support-bot-tfstate"
+storage_account_name = "replace-with-globally-unique-name"
+container_name       = "tfstate"
+key                  = "it-support-bot.tfstate"
+subscription_id      = "00000000-0000-0000-0000-000000000000"
+use_azuread_auth     = true
+use_cli              = true

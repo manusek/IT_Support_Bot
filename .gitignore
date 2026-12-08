@@ -12,6 +12,7 @@ npm-debug.log*
 
 # Terraform variable files may contain secrets
 *.tfvars
+/terraform/backend.hcl
 
 # Terraform working data, state, and plans
 .terraform/

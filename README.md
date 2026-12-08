@@ -157,7 +157,49 @@ also be started manually. It:
 
 - Builds the image using `Dockerfile` and pushes the commit SHA and `latest` tags to ACR
 - Updates the Azure Container App to the image tagged with the commit SHA
-- Requires an `AZURE_CREDENTIALS` GitHub Actions secret containing the same service principal credentials used for `github_actions_principal_id`
+- Authenticates to Azure with OIDC and does not require a client secret
+
+### Configure GitHub Actions OIDC in Entra ID
+
+1. In the Azure portal, open **Microsoft Entra ID → App registrations → New
+   registration**. Create a single-tenant app, for example
+   `github-actions-it-support-bot`. Record its **Application (client) ID** and
+   **Directory (tenant) ID**. The app registration creates the corresponding
+   service principal (enterprise application) in this tenant.
+2. Open the app registration and go to **Certificates & secrets → Federated
+   credentials → Add credential**. Choose **GitHub Actions deploying Azure
+   resources**, then enter:
+   - Organization or user: `manusek`
+   - Repository: `IT_Support_Bot`
+   - Entity type: **Branch**
+   - Branch: `main`
+
+   The resulting subject must be
+   `repo:manusek/IT_Support_Bot:ref:refs/heads/main`, issuer
+   `https://token.actions.githubusercontent.com`, and audience
+   `api://AzureADTokenExchange`.
+3. Give the service principal Azure RBAC permissions. The Terraform RBAC module
+   assigns `AcrPush` on ACR and `Container Apps Contributor` on the Container
+   App. Set `github_actions_principal_id` in `terraform.tfvars` to the service
+   principal's **Object ID** (not the client ID), for example:
+
+   ```powershell
+   az ad sp show --id <application-client-id> --query id -o tsv
+   ```
+
+   The identity running Terraform must be allowed to create role assignments.
+4. In the GitHub repository, open **Settings → Secrets and variables → Actions
+   → Variables** and add these repository variables:
+   - `AZURE_CLIENT_ID` — Application (client) ID from step 1
+   - `AZURE_TENANT_ID` — Directory (tenant) ID from step 1
+   - `AZURE_SUBSCRIPTION_ID` — ID of the subscription containing ACR and the
+     Container App
+5. Run the workflow from the `main` branch. Its OIDC trust is restricted to that
+   branch. No `AZURE_CREDENTIALS` secret or client secret is needed.
+
+The Azure resources and remote Terraform state were previously deleted. Recreate
+the state backend and deploy the infrastructure before running this workflow; it
+expects the ACR and Container App named in `.github/workflows/deploy.yml` to exist.
 
 ---
 
@@ -176,6 +218,45 @@ The root `main.tf` calls these modules; `variables.tf`, `outputs.tf`, and `versi
 define the root interface and provider configuration. Each module has its own
 `main.tf`, `variables.tf`, and `outputs.tf`.
 
+### Remote Terraform state (Azure Blob Storage)
+
+Terraform state is stored in a dedicated Azure Storage blob container. Create these
+resources before initializing Terraform:
+
+- A dedicated resource group (for example, `rg-it-support-bot-tfstate`)
+- A StorageV2 storage account with a globally unique, lowercase name
+- A private blob container (for example, `tfstate`)
+
+The identity running Terraform also needs the **Storage Blob Data Contributor**
+role on the storage account or container. The backend uses Azure CLI authentication
+and Microsoft Entra ID; log in with `az login` and set the intended subscription
+with `az account set --subscription <subscription-id>`.
+
+Example resource creation commands (replace the storage account name with a unique
+name):
+
+```powershell
+az group create --name rg-it-support-bot-tfstate --location germanywestcentral
+az storage account create --name <unique-storage-account-name> --resource-group rg-it-support-bot-tfstate --location germanywestcentral --sku Standard_LRS --kind StorageV2 --min-tls-version TLS1_2 --allow-blob-public-access false
+az storage container create --name tfstate --account-name <unique-storage-account-name> --auth-mode login
+```
+
+Copy `terraform/backend.hcl.example` to `terraform/backend.hcl` and set the actual
+storage account name and subscription ID. The local file is gitignored. If a local
+Terraform state exists, migrate it to Azure on the first initialization:
+
+```powershell
+cd terraform
+Copy-Item backend.hcl.example backend.hcl
+terraform init -backend-config=backend.hcl -migrate-state
+```
+
+Review the prompt and confirm the migration. If there is no local state, initialize
+the empty remote backend without `-migrate-state`. On later initializations
+(including other machines), use `terraform init -backend-config=backend.hcl` to load
+the existing remote state. Do not delete a local state until the remote state has
+been verified.
+
 Terraform assigns `AcrPush` on the registry and `Container Apps Contributor` on
 the app to the GitHub Actions service principal. Set `github_actions_principal_id`
 to that service principal's object ID in `terraform.tfvars` (get it with
@@ -188,7 +269,9 @@ Quick start:
 cd terraform
 # copy example vars
 Copy-Item terraform.tfvars.example terraform.tfvars
-terraform init
+Copy-Item backend.hcl.example backend.hcl
+# The old state was deleted, so initialize a fresh remote backend.
+terraform init -backend-config=backend.hcl
 terraform plan
 terraform apply
 ```
