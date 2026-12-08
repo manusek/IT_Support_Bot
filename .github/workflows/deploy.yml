@@ -4,6 +4,8 @@ on:
   push:
     branches:
       - main
+    paths:
+      - 'bot/**'
   workflow_dispatch:
 
 permissions:
@@ -11,8 +13,8 @@ permissions:
   id-token: write
 
 env:
-  ACR_NAME: itsupportbotacr
-  ACR_LOGIN_SERVER: itsupportbotacr.azurecr.io
+  ACR_NAME: itsupportbotacr64375694
+  ACR_LOGIN_SERVER: itsupportbotacr64375694.azurecr.io
   IMAGE_NAME: it-support-bot
   CONTAINER_APP_NAME: it-support-bot
   RESOURCE_GROUP: rg-it-support-bot
@@ -53,3 +55,7 @@ jobs:
             --name "$CONTAINER_APP_NAME" \
             --resource-group "$RESOURCE_GROUP" \
             --image "$ACR_LOGIN_SERVER/$IMAGE_NAME:$GITHUB_SHA"
+          az containerapp ingress update \
+            --name "$CONTAINER_APP_NAME" \
+            --resource-group "$RESOURCE_GROUP" \
+            --target-port 3000

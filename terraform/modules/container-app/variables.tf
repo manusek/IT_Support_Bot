@@ -39,13 +39,8 @@ variable "acr_admin_password" {
   sensitive   = true
 }
 
-variable "image_name" {
-  description = "Docker image repository name in ACR."
-  type        = string
-}
-
-variable "image_tag" {
-  description = "Docker image tag to deploy."
+variable "bootstrap_image" {
+  description = "Public image used until the deployment workflow replaces it."
   type        = string
 }
 

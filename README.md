@@ -156,8 +156,13 @@ The workflow (`.github/workflows/deploy.yml`) runs on pushes to `main` and can
 also be started manually. It:
 
 - Builds the image using `Dockerfile` and pushes the commit SHA and `latest` tags to ACR
-- Updates the Azure Container App to the image tagged with the commit SHA
+- Updates the Azure Container App to the image tagged with the commit SHA and sets ingress to port 3000
 - Authenticates to Azure with OIDC and does not require a client secret
+
+On the first Terraform apply, the Container App starts with Microsoft's public
+Container Apps Hello World image on port 80. Terraform then leaves the image and
+ingress port to the deployment workflow, which replaces them after pushing the
+bot image to ACR.
 
 ### Configure GitHub Actions OIDC in Entra ID
 
@@ -268,7 +273,7 @@ Terraform must be allowed to create Azure role assignments.
 
 Quick start:
 
-```bash
+```powershell
 cd terraform
 # copy example vars
 Copy-Item terraform.tfvars.example terraform.tfvars
@@ -278,5 +283,8 @@ terraform init -backend-config=backend.hcl
 terraform plan
 terraform apply
 ```
+
+After Terraform finishes, push to `main` or run the workflow manually to build
+and push the bot image and update the Container App.
 
 ---

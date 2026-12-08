@@ -77,8 +77,7 @@ module "container_app" {
   acr_login_server             = module.acr.login_server
   acr_admin_username           = module.acr.admin_username
   acr_admin_password           = module.acr.admin_password
-  image_name                   = var.image_name
-  image_tag                    = var.image_tag
+  bootstrap_image              = var.bootstrap_image
   key_vault_secret_ids = {
     "slack-bot-token"      = module.key_vault.secret_ids["slack_bot_token"]
     "slack-app-token"      = module.key_vault.secret_ids["slack_app_token"]

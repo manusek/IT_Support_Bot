@@ -3,6 +3,7 @@ resource "azurerm_container_app" "bot" {
   resource_group_name          = var.resource_group_name
   container_app_environment_id = var.container_app_environment_id
   revision_mode                = "Single"
+  workload_profile_name        = "Consumption"
   tags                         = var.tags
 
   identity {
@@ -32,7 +33,7 @@ resource "azurerm_container_app" "bot" {
 
   ingress {
     external_enabled = true
-    target_port      = 3000
+    target_port      = 80
     transport        = "auto"
 
     traffic_weight {
@@ -47,7 +48,7 @@ resource "azurerm_container_app" "bot" {
 
     container {
       name   = "it-support-bot"
-      image  = "${var.acr_login_server}/${var.image_name}:${var.image_tag}"
+      image  = var.bootstrap_image
       cpu    = 0.5
       memory = "1Gi"
 
@@ -65,18 +66,16 @@ resource "azurerm_container_app" "bot" {
         value = "production"
       }
 
-      liveness_probe {
-        transport = "HTTP"
-        port      = 3000
-        path      = "/"
-      }
-
-      readiness_probe {
-        transport = "HTTP"
-        port      = 3000
-        path      = "/"
-      }
     }
+  }
+
+  lifecycle {
+    ignore_changes = [
+      ingress[0].target_port,
+      template[0].container[0].image,
+      template[0].container[0].liveness_probe,
+      template[0].container[0].readiness_probe,
+    ]
   }
 }
 

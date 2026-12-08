@@ -25,7 +25,7 @@ variable "resource_group_name" {
 variable "acr_name" {
   description = "Globally unique Azure Container Registry name."
   type        = string
-  default     = "itsupportbotacr"
+  default     = "itsupportbotacr64375694"
 }
 
 variable "log_analytics_workspace_name" {
@@ -46,16 +46,10 @@ variable "container_app_name" {
   default     = "it-support-bot"
 }
 
-variable "image_name" {
-  description = "Docker image repository name in ACR."
+variable "bootstrap_image" {
+  description = "Public image used until GitHub Actions deploys the bot image."
   type        = string
-  default     = "it-support-bot"
-}
-
-variable "image_tag" {
-  description = "Docker image tag to deploy."
-  type        = string
-  default     = "latest"
+  default     = "mcr.microsoft.com/azuredocs/containerapps-helloworld:latest"
 }
 
 variable "github_actions_principal_id" {
