@@ -170,13 +170,16 @@ also be started manually. It:
    credentials → Add credential**. Choose **GitHub Actions deploying Azure
    resources**, then enter:
    - Organization or user: `manusek`
+   - Organization ID: `128842499`
    - Repository: `IT_Support_Bot`
+   - Repository ID: `1339322558`
    - Entity type: **Branch**
    - Branch: `main`
 
+   GitHub Actions uses immutable owner and repository IDs in its OIDC subject.
    The resulting subject must be
-   `repo:manusek/IT_Support_Bot:ref:refs/heads/main`, issuer
-   `https://token.actions.githubusercontent.com`, and audience
+   `repo:manusek@128842499/IT_Support_Bot@1339322558:ref:refs/heads/main`,
+   issuer `https://token.actions.githubusercontent.com`, and audience
    `api://AzureADTokenExchange`.
 3. Give the service principal Azure RBAC permissions. The Terraform RBAC module
    assigns `AcrPush` on ACR and `Container Apps Contributor` on the Container
